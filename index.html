@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Pool Party - Nati & Mati</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,700;0,900;1,800;1,900&family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        :root { --vh: 1vh; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body, html {
+            margin: 0; padding: 0; 
+            width: 100vw; height: 100vh;
+            height: calc(var(--vh, 1vh) * 100);
+            font-family: 'Montserrat', sans-serif;
+            background-color: #0077be; 
+            overflow: hidden; 
+            position: fixed;
+            left: 0; top: 0;
+        }
+
+        /* Pantallas de Transición */
+        .overlay-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #0077be;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 5000; transition: opacity 0.8s ease-in-out;
+        }
+
+        #loader-screen, #confirmation-screen, #redirect-screen, #warning-screen { display: none; opacity: 0; }
+
+        /* Estilos Pantalla Bienvenida */
+        #welcome-screen {
+            background: linear-gradient(to bottom, #00a8e8, #0077be);
+            overflow: hidden;
+        }
+
+        .welcome-bg-elements {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Efecto de gotas de agua */
+        .water-drop {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            pointer-events: none;
+            box-shadow: inset 0 2px 4px rgba(255,255,255,0.5), 0 2px 4px rgba(0,0,0,0.1);
+            animation: drip 4s infinite linear;
+            z-index: 10;
+        }
+
+        /* Emojis cayendo */
+        .falling-emoji {
+            position: absolute;
+            top: -50px;
+            pointer-events: none;
+            animation: fall linear forwards;
+            z-index: 15;
+            user-select: none;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        @keyframes drip {
+            0% { transform: translateY(-100px) scale(1); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.8; }
+            100% { transform: translateY(110vh) scale(1.1); opacity: 0; }
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+
+        .glass-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            backdrop-filter: contrast(1.05);
+            background: rgba(0, 119, 190, 0.02);
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .btn-open {
+            background-color: white; 
+            color: #d63384; 
+            padding: 20px 40px; border-radius: 50px;
+            font-weight: 900; text-transform: uppercase; letter-spacing: 2px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            transition: all 0.3s ease; animation: pulse-white 2s infinite;
+            z-index: 100; position: relative;
+        }
+
+        @keyframes pulse-white {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,255,255, 0.5); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(255,255,255, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,255,255, 0); }
+        }
+
+        /* Checklist de Carga */
+        .loader-container { width: 85%; max-width: 280px; color: white; z-index: 5600; }
+        .loading-list { text-align: left; margin-bottom: 25px; list-style: none; padding: 0; }
+        .list-item {
+            display: flex; align-items: center; margin-bottom: 12px;
+            font-weight: 600; font-size: 13px; opacity: 0.4; transition: all 0.4s ease;
+        }
+        .list-item.active { opacity: 1; transform: translateX(5px); }
+        .check-icon {
+            width: 18px; height: 18px; margin-right: 12px;
+            border: 2px solid rgba(255,255,255,0.4); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 10px; transition: all 0.3s ease;
+        }
+        .list-item.done .check-icon { background: #4ade80; border-color: #4ade80; color: white; }
+
+        /* Barra de Carga con Flamenco */
+        .progress-bar-container {
+            width: 100%;
+            position: relative;
+            margin-top: 80px; /* Bajada un poco más la barra */
+        }
+        .flamenco-sticker {
+            position: absolute;
+            bottom: 8px; 
+            left: 0%;
+            font-size: 32px;
+            /* Mirando a la derecha (scaleX(-1) porque el emoji original suele mirar a la izquierda) */
+            /* Se combina con el centrado del sticker */
+            transform: translateX(-50%) scaleX(-1);
+            transition: left 0.1s linear;
+            z-index: 10;
+            animation: walking-sway 0.5s infinite alternate ease-in-out;
+        }
+        @keyframes walking-sway {
+            /* Mantenemos el scaleX(-1) para que no se de vuelta al oscilar */
+            from { transform: translateX(-50%) scaleX(-1) rotate(-5deg); }
+            to { transform: translateX(-50%) scaleX(-1) rotate(5deg); }
+        }
+        .progress-bar-bg {
+            width: 100%; height: 6px; background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+        }
+        .progress-bar-fill {
+            width: 0%; height: 100%; background: white;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
+        }
+
+        /* Elementos Flotantes */
+        #floating-container { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            pointer-events: none; z-index: 20; 
+        }
+        .floating-element {
+            position: absolute; bottom: -120px; pointer-events: none; 
+            animation: floatUp var(--d) linear forwards; opacity: 0;
+            will-change: transform;
+        }
+        .depth-back { z-index: 21; }      
+        .depth-front { z-index: 100; }   
+
+        .bubble {
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.1) 40%, rgba(135, 206, 235, 0.2) 80%);
+            border: 0.5px solid rgba(255, 255, 255, 0.4);
+        }
+
+        @keyframes floatUp {
+            0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+            10% { opacity: var(--op, 1); }
+            90% { opacity: var(--op, 1); }
+            100% { transform: translate3d(var(--tx), -130vh, 0) rotate(var(--r)); opacity: 0; }
+        }
+
+        /* Contenido Principal */
+        #main-content { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; opacity: 0; transition: opacity 0.8s ease;
+            flex-direction: column; align-items: center; justify-content: center;
+            z-index: 30;
+        }
+
+        .pool-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background-image: url('https://images.unsplash.com/photo-1563292312-320f7815f949?q=80&w=2071&auto=format&fit=crop');
+            background-size: cover; background-position: center; filter: brightness(0.6);
+        }
+
+        .font-casual { font-family: 'Pacifico', cursive; }
+        .text-pool-party {
+            color: #d63384; background: linear-gradient(to bottom, #e05c9e, #d63384);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5));
+        }
+
+        .glass-container {
+            background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 30px; width: 92%; max-width: 380px; 
+            max-height: 88vh; overflow-y: auto; position: relative; 
+            opacity: 0; transform: translateY(20px); transition: all 0.8s ease-out;
+            padding: 20px; z-index: 50;
+        }
+
+        .show-content { opacity: 1 !important; transform: translateY(0) !important; }
+
+        .quinta-text {
+            font-weight: 800; font-style: italic; text-transform: uppercase;
+            letter-spacing: -0.5px; color: #d63384; text-shadow: 1px 1px 2px rgba(0,0,0,0.6);
+        }
+
+        .artist-badge {
+            background: linear-gradient(45deg, #000, #222); border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 15px; padding: 12px; margin: 12px 0; box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+        }
+        .artist-label { font-size: 8px; text-transform: uppercase; letter-spacing: 3px; color: #4ade80; font-weight: 800; margin-bottom: 4px; display: block; }
+        .artist-name { font-weight: 900; font-size: 22px; text-transform: uppercase; letter-spacing: -1px; color: white; line-height: 1; font-style: italic; text-shadow: 2px 2px 0px #d63384; }
+
+        .name-input {
+            background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px; color: white; padding: 15px; width: 100%; outline: none;
+            font-weight: 600; transition: all 0.3s ease; text-align: center;
+        }
+        .name-input:focus { background: rgba(255, 255, 255, 0.2); border-color: #d63384; box-shadow: 0 0 20px rgba(214, 51, 132, 0.3); }
+
+        .redirect-box {
+            background: white; color: #333; padding: 30px; border-radius: 25px;
+            text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            transform: scale(0.9); transition: all 0.4s ease;
+        }
+        .redirect-box.active { transform: scale(1); }
+
+        .spinner {
+            width: 40px; height: 40px; border: 4px solid #f3f3f3;
+            border-top: 4px solid #25d366; border-radius: 50%;
+            animation: spin 1s linear infinite; margin: 0 auto 15px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        @keyframes pulse-warning {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .warning-icon { animation: pulse-warning 1s infinite; display: inline-block; }
+    </style>
+</head>
+<body>
+
+    <div id="floating-container"></div>
+
+    <div id="welcome-screen" class="overlay-screen">
+        <div class="welcome-bg-elements">
+            <div id="welcome-effects-container" style="position: absolute; top:0; left:0; width:100%; height:100%; z-index: 11;"></div>
+        </div>
+        <div class="glass-overlay"></div>
+        <button onclick="startFlow()" class="btn-open">Abrir Invitación</button>
+    </div>
+
+    <div id="loader-screen" class="overlay-screen">
+        <div class="loader-container">
+            <ul class="loading-list">
+                <li id="item-1" class="list-item"><div class="check-icon"></div> Preparando malla...</li>
+                <li id="item-2" class="list-item"><div class="check-icon"></div> Cargando heladerita...</li>
+                <li id="item-3" class="list-item"><div class="check-icon"></div> Poniendo música...</li>
+                <li id="item-4" class="list-item"><div class="check-icon"></div> Contratando a DJ Tincho...</li>
+            </ul>
+            
+            <div class="progress-bar-container">
+                <div id="flamenco-walker" class="flamenco-sticker">🦩</div>
+                <div class="progress-bar-bg">
+                    <div id="progress-fill" class="progress-bar-fill transition-all duration-100"></div>
+                </div>
+            </div>
+            
+            <p id="progress-text" class="mt-3 text-center text-xs font-bold tracking-widest opacity-60">0%</p>
+        </div>
+    </div>
+
+    <div id="main-content">
+        <div class="pool-bg"></div>
+        <div id="card" class="glass-container text-white text-center">
+            <h1 class="font-casual text-6xl mb-2 text-pool-party">Pool Party</h1>
+            <div class="mb-4">
+                <h2 class="text-4xl font-bold tracking-tight mb-1 uppercase">Nati & Mati</h2>
+                <div class="h-1.5 w-16 bg-yellow-300 mx-auto rounded-full"></div>
+            </div>
+
+            <div class="bg-blue-600/30 rounded-2xl p-4 mb-4 border border-white/10">
+                <div class="flex justify-around text-center">
+                    <div><span id="days" class="text-3xl font-bold text-white">00</span><p class="text-[9px] uppercase font-bold opacity-80">Días</p></div>
+                    <div><span id="hours" class="text-3xl font-bold text-white">00</span><p class="text-[9px] uppercase font-bold opacity-80">Hs</p></div>
+                    <div><span id="minutes" class="text-3xl font-bold text-white">00</span><p class="text-[9px] uppercase font-bold opacity-80">Min</p></div>
+                </div>
+            </div>
+
+            <div class="space-y-4 mb-6 text-sm">
+                <div class="flex items-center justify-center gap-3">
+                    <span class="text-2xl">📅</span>
+                    <p class="font-bold text-lg uppercase tracking-tighter">Miércoles 4 de Febrero</p>
+                </div>
+                <div class="flex items-center justify-center gap-3">
+                    <span class="text-2xl">🕒</span>
+                    <p class="text-lg">16:00 a 23:00 hs</p>
+                </div>
+                <div>
+                    <p class="quinta-text text-xl">Quinta "A Mi Manera"</p>
+                    <a href="https://maps.app.goo.gl/bPtx9e5SYEtmooSS9?g_st=ic" target="_blank" class="mt-3 inline-block bg-white/20 px-6 py-2 rounded-full font-bold border border-white/30 text-[10px] tracking-widest uppercase">📍 Ver Mapa</a>
+                </div>
+            </div>
+
+            <div class="artist-badge">
+                <span class="artist-label">DJ Invitado</span>
+                <div class="artist-name">Tincho Nicolas</div>
+            </div>
+
+            <div class="bg-black/40 p-4 rounded-2xl mb-6 text-left text-[11px] border border-white/5">
+                <ul class="space-y-2">
+                    <li class="flex items-center">🍽️ <span class="ml-2">Habrá <strong>comida para picar</strong>.</span></li>
+                    <li class="flex items-center">🍺 <span class="ml-2">Traé tu <strong>heladerita</strong> con lo que quieras tomar.</span></li>
+                    <li class="flex items-center">🩳 <span class="ml-2">Malla, toalla y protector solar.</span></li>
+                    <li class="flex items-center">🚿 <span class="ml-2">Hay <strong>vestuarios</strong> para ducharse y cambiarse.</span></li>
+                </ul>
+            </div>
+
+            <button onclick="goToConfirmation()" class="w-full bg-pink-600 text-white font-black py-4 rounded-2xl text-xs uppercase tracking-widest shadow-xl transform active:scale-95 transition-all">Confirmar Asistencia</button>
+            <p class="font-casual text-5xl text-white pt-8 pb-4">¡Te esperamos!</p>
+        </div>
+    </div>
+
+    <div id="confirmation-screen" class="overlay-screen">
+        <div class="glass-container show-content text-white text-center">
+            <button onclick="backToMain()" class="absolute top-4 left-4 text-white opacity-60 text-xs font-bold uppercase tracking-widest">← Volver</button>
+            <h2 class="font-casual text-5xl mb-6 text-pool-party mt-4">¿Quiénes vienen?</h2>
+            <div class="mb-8"><input type="text" id="guest-name" class="name-input" placeholder="Ej: Familia García / Juan y Ana"></div>
+            <button onclick="showCommitmentWarning()" class="w-full bg-green-500 text-white font-black py-4 rounded-2xl text-xs uppercase tracking-widest shadow-xl flex items-center justify-center gap-2">
+                <span>Enviar Confirmación</span> <span class="text-lg">🚀</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="warning-screen" class="overlay-screen" style="background: rgba(0,0,0,0.85); z-index: 6500;">
+        <div class="max-w-[320px] bg-white rounded-[35px] p-10 text-center shadow-2xl border-4 border-yellow-400">
+            <div class="text-6xl mb-4 warning-icon">⚠️</div>
+            <h2 class="text-2xl font-black text-red-600 mb-4 uppercase tracking-tighter">¡ATENCIÓN!</h2>
+            <p class="text-gray-800 font-bold leading-tight mb-8">AL HACER CLICK ESTÁS ASUMIENDO UN COMPROMISO, <br><span class="text-red-600 text-xl">¡NO FALTES!</span></p>
+            <button onclick="confirmAndRedirect()" class="bg-black text-white font-black py-4 px-8 rounded-full text-xs uppercase tracking-[3px] shadow-lg">ME COMPROMETO 🤝</button>
+        </div>
+    </div>
+
+    <div id="redirect-screen" class="overlay-screen" style="background: rgba(0,0,0,0.7); z-index: 7000;">
+        <div id="redirect-box" class="redirect-box">
+            <div class="spinner"></div>
+            <h3 class="font-bold text-lg mb-1">¡Todo listo!</h3>
+            <p class="text-sm text-gray-500">Redirigiendo a WhatsApp...</p>
+        </div>
+    </div>
+
+    <script>
+        const updateHeight = () => { document.documentElement.style.setProperty('--vh', `${window.innerHeight * 0.01}px`); };
+        window.addEventListener('resize', updateHeight);
+        updateHeight();
+
+        const poolEmojis = ['☀️', '🥂', '🌴', '🏐', '🍹', '🍹', '🍉', '🌊', '⛱️', '🩳'];
+        const container = document.getElementById('floating-container');
+        const effectsContainer = document.getElementById('welcome-effects-container');
+
+        function createBubble() {
+            const el = document.createElement('div');
+            const isFront = Math.random() < 0.3;
+            el.className = `floating-element ${isFront ? 'depth-front' : 'depth-back'} bubble`;
+            const s = isFront ? 40 : 15;
+            el.style.width = el.style.height = `${s}px`;
+            el.style.setProperty('--op', '0.4');
+            el.style.left = Math.random() * 100 + 'vw';
+            const dur = 6 + Math.random() * 4;
+            el.style.setProperty('--d', dur + 's');
+            el.style.setProperty('--r', (Math.random() * 360) + 'deg');
+            el.style.setProperty('--tx', (Math.random() * 100 - 50) + 'px');
+            container.appendChild(el);
+            setTimeout(() => el.remove(), dur * 1000);
+        }
+
+        function createWaterDrop() {
+            const drop = document.createElement('div');
+            drop.className = 'water-drop';
+            const size = 8 + Math.random() * 12;
+            drop.style.width = size + 'px';
+            drop.style.height = (size * 1.5) + 'px';
+            drop.style.left = Math.random() * 100 + 'vw';
+            drop.style.animationDuration = (3 + Math.random() * 2) + 's';
+            effectsContainer.appendChild(drop);
+            setTimeout(() => drop.remove(), 5000);
+        }
+
+        function createFallingEmoji() {
+            const emoji = document.createElement('div');
+            emoji.className = 'falling-emoji';
+            emoji.innerText = Math.random() < 0.5 ? '🦩' : poolEmojis[Math.floor(Math.random() * poolEmojis.length)];
+            const size = 26 + Math.random() * 30;
+            emoji.style.fontSize = size + 'px';
+            emoji.style.left = Math.random() * 100 + 'vw';
+            const dur = 4 + Math.random() * 4;
+            emoji.style.animationDuration = dur + 's';
+            effectsContainer.appendChild(emoji);
+            setTimeout(() => emoji.remove(), dur * 1000);
+        }
+
+        let intervals = [setInterval(createWaterDrop, 250), setInterval(createFallingEmoji, 400)];
+
+        function startFlow() {
+            intervals.forEach(clearInterval);
+            document.getElementById('welcome-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('welcome-screen').style.display = 'none';
+                const loader = document.getElementById('loader-screen');
+                loader.style.display = 'flex';
+                setTimeout(() => loader.style.opacity = '1', 50);
+                setInterval(createBubble, 500);
+
+                let p = 0;
+                const fill = document.getElementById('progress-fill');
+                const txt = document.getElementById('progress-text');
+                const wlk = document.getElementById('flamenco-walker');
+                const iv = setInterval(() => {
+                    p += Math.random() * 1.5 + 0.5;
+                    if (p >= 100) { p = 100; clearInterval(iv); setTimeout(showInvitation, 800); }
+                    fill.style.width = p + '%';
+                    wlk.style.left = p + '%';
+                    txt.innerText = Math.floor(p) + '%';
+                    [{i: 'item-1', p: 5}, {i: 'item-2', p: 28}, {i: 'item-3', p: 52}, {i: 'item-4', p: 78}].forEach(x => {
+                        const e = document.getElementById(x.i);
+                        if (p > x.p) e.classList.add('active');
+                        if (p > x.p + 12 && !e.classList.contains('done')) { e.classList.add('done'); e.querySelector('.check-icon').innerHTML = '✓'; }
+                    });
+                }, 60);
+            }, 600);
+        }
+
+        function showInvitation() {
+            document.getElementById('loader-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('loader-screen').style.display = 'none';
+                const main = document.getElementById('main-content');
+                main.style.display = 'flex';
+                setTimeout(() => { main.style.opacity = '1'; document.getElementById('card').classList.add('show-content'); }, 100);
+            }, 600);
+        }
+
+        function goToConfirmation() {
+            document.getElementById('main-content').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('main-content').style.display = 'none';
+                const s = document.getElementById('confirmation-screen');
+                s.style.display = 'flex';
+                setTimeout(() => s.style.opacity = '1', 50);
+            }, 800);
+        }
+
+        function backToMain() {
+            document.getElementById('confirmation-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('confirmation-screen').style.display = 'none';
+                const m = document.getElementById('main-content');
+                m.style.display = 'flex';
+                setTimeout(() => m.style.opacity = '1', 50);
+            }, 800);
+        }
+
+        function showCommitmentWarning() {
+            const w = document.getElementById('warning-screen');
+            w.style.display = 'flex';
+            setTimeout(() => w.style.opacity = '1', 50);
+        }
+
+        function confirmAndRedirect() {
+            document.getElementById('warning-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('warning-screen').style.display = 'none';
+                const n = document.getElementById('guest-name').value.trim();
+                const rs = document.getElementById('redirect-screen');
+                rs.style.display = 'flex';
+                setTimeout(() => { rs.style.opacity = '1'; document.getElementById('redirect-box').classList.add('active'); }, 50);
+                const msg = encodeURIComponent(n ? `¡Hola! Confirmo mi asistencia al cumple de Nati y Mati. Asistentes: ${n}. 🌊🦩🥂` : "¡Hola! Confirmo mi asistencia al cumple de Nati y Mati. 🌊🦩🥂");
+                setTimeout(() => window.open(`https://wa.me/5492215963273?text=${msg}`, '_blank'), 2000);
+            }, 500);
+        }
+
+        const ev = new Date('February 4, 2026 16:00:00').getTime();
+        setInterval(() => {
+            const d = ev - new Date().getTime();
+            if (d < 0) return;
+            document.getElementById('days').innerText = String(Math.floor(d / 86400000)).padStart(2, '0');
+            document.getElementById('hours').innerText = String(Math.floor((d % 86400000) / 3600000)).padStart(2, '0');
+            document.getElementById('minutes').innerText = String(Math.floor((d % 3600000) / 60000)).padStart(2, '0');
+        }, 1000);
+    </script>
+</body>
+</html>
